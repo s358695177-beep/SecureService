@@ -17,7 +17,6 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
 import java.util.List;
 
 @Configuration
@@ -57,13 +56,13 @@ public class SecurityBeansConfig {
         profileCors.setAllowedMethods(List.of("GET"));
         profileCors.setAllowedHeaders(List.of("Authorization"));
         corsSource.registerCorsConfiguration("/users/profile", profileCors);
-
+        corsSource.registerCorsConfiguration("/tickets/me", profileCors);
         CorsConfiguration ticketCors = new CorsConfiguration();
         ticketCors.setAllowedOrigins(List.of("http://127.0.0.1:8000"));
         ticketCors.setAllowedMethods(List.of("POST"));
         ticketCors.setAllowedHeaders(List.of("Content-Type", "Authorization"));
         corsSource.registerCorsConfiguration("/tickets", ticketCors);
-
+        
         return http
                 .cors(cors -> cors.configurationSource(corsSource))
                 // 1) 先关闭csrf（你当前是API服务，且用JWT）

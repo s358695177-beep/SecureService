@@ -6,8 +6,6 @@ import com.sunjintong.secureservice.common.Result;
 import com.sunjintong.secureservice.common.security.AuthPrincipal;
 import com.sunjintong.secureservice.dto.auth.*;
 import com.sunjintong.secureservice.service.auth.AuthService;
-import jakarta.servlet.http.Cookie;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -17,8 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Arrays;
-
 
 @RestController
 @RequiredArgsConstructor
@@ -26,9 +22,11 @@ import java.util.Arrays;
 public class AuthController {
     private final AuthService authService;
 
+    //登录
     @PostMapping("/login")
     public ResponseEntity<Result> login(@RequestBody LoginRequest request){
 
+        //调用认证服务
         LoginResponse loginResponse = authService.login(request);
 
         ResponseCookie refreshCookie = ResponseCookie

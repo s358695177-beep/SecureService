@@ -1,5 +1,7 @@
 package com.sunjintong.secureservice.controller.ticket;
 
+import com.sunjintong.secureservice.common.BizException;
+import com.sunjintong.secureservice.common.ErrorCode;
 import com.sunjintong.secureservice.common.Result;
 import com.sunjintong.secureservice.common.security.AuthPrincipal;
 import com.sunjintong.secureservice.entity.ticket.Ticket;
@@ -8,6 +10,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.data.domain.Slice;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,7 +28,7 @@ public class TicketController {
     public TicketController(TicketService ticketService) {
         this.ticketService = ticketService;
     }
-
+//工单提交
     @PostMapping
     public ResponseEntity<Result<TicketResponse>> submit(
             @AuthenticationPrincipal AuthPrincipal principal,
@@ -40,7 +43,7 @@ public class TicketController {
         return ResponseEntity.status(HttpStatus.CREATED).body(Result.ok(response));
     }
 
-    @GetMapping("/me")
+    @GetMapping(value = "/me", params = "!page")
     public Result<List<RecentTicketResponse>> listRecentTickets(
             @AuthenticationPrincipal AuthPrincipal principal) {
         List<RecentTicketResponse> response = ticketService.listRecentTickets(principal.userId())
@@ -48,6 +51,25 @@ public class TicketController {
                 .map(TicketController::toRecentTicketResponse)
                 .toList();
         return Result.ok(response);
+    }
+//查询工单
+    @GetMapping(value = "/me", params = "page")
+    public Result<TicketPageResponse> listTicketPage(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @RequestParam("page") String pageValue) {
+        int page;
+        try {
+            page = Integer.parseInt(pageValue);
+        } catch (NumberFormatException exception) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "page must be a positive integer");
+        }
+        if (page < 1) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "page must be a positive integer");
+        }
+
+        Slice<RecentTicketResponse> tickets = ticketService.listTicketPage(principal.userId(), page)
+                .map(TicketController::toRecentTicketResponse);
+        return Result.ok(new TicketPageResponse(tickets.getContent(), tickets.hasNext()));
     }
 
     private static RecentTicketResponse toRecentTicketResponse(Ticket ticket) {
@@ -59,6 +81,9 @@ public class TicketController {
     }
 
     public record RecentTicketResponse(Long ticketId, String status, Instant createdAt, String summary) {
+    }
+
+    public record TicketPageResponse(List<RecentTicketResponse> items, boolean hasNext) {
     }
 
     public record SubmitTicketRequest(

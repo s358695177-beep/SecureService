@@ -32,6 +32,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenService jwtTokenService;
     private final RefreshTokenRepository refreshTokenRepository;
 
+    //登录
     @Override
     @Transactional
     public LoginResponse login(LoginRequest request) {
@@ -42,12 +43,16 @@ public class AuthServiceImpl implements AuthService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new BizException(ErrorCode.BAD_CREDENTIALS);
         }
+        // 3)提取身份
         List<String> roles = userRoleRepository.findByUser(user).stream()
                 .map(ur -> ur.getRole().getCode())
                 .distinct()
                 .toList();
+        //4)撤销refreshToken
         revokeAllUserTokens(user.getId());
+        //5)发布新的accessToken
         String accessToken = jwtTokenService.issueAccessToken(user, roles);
+        //6)发布新的refreshToken
         String refreshToken = "rt_" + UUID.randomUUID().toString().replace("-", "");
         Instant now = Instant.now();
         RefreshToken token = new RefreshToken();
@@ -57,8 +62,8 @@ public class AuthServiceImpl implements AuthService {
         token.setUserId(user.getId());
         token.setCreatedAt(now);
         //refreshTokenRepository.revokeAllByUserId(user.getId());
+        // 7)持久化refreshToken（roles先给最小集，后面RBAC再扩）
         refreshTokenRepository.save(token);
-        // 3)签发token（roles先给最小集，后面RBAC再扩）
         return new LoginResponse(accessToken, refreshToken);
     }
 
